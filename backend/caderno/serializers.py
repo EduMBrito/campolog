@@ -2,6 +2,7 @@ from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from .models import RegistoCampo, UnidadeProdutiva
 from agronomia.models import CicloCultivo
+from core.tenancy import obter_unidade_ativa
 
 User = get_user_model()
 
@@ -34,6 +35,13 @@ class RegistoCampoSerializer(serializers.ModelSerializer):
         model = RegistoCampo
         fields = '__all__'
         read_only_fields = ['unidade', 'autor']
+
+    def validate_ciclo(self, ciclo: CicloCultivo) -> CicloCultivo:
+        """O ciclo do registro precisa pertencer à unidade ativa do usuário."""
+        unidade = obter_unidade_ativa(self.context["request"])
+        if unidade is None or ciclo.unidade_id != unidade.id:
+            raise serializers.ValidationError("Ciclo não pertence à unidade produtiva ativa.")
+        return ciclo
 
 
 class RelatorioCicloSerializer(serializers.ModelSerializer):

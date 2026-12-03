@@ -5,21 +5,23 @@ import { AuthContext } from '../contexts/AuthContext';
 import { usePermissoes } from '../hooks/usePermissoes';
 import { offlineQueue } from '../utils/offlineQueue';
 import styles from './DiarioCampo.module.css';
+import type { Ciclo, RegistoCampo, TipoRegisto } from '../types/api';
+import { detalheDoErro, respostaDoErro } from '../utils/erros';
 
 export default function Diario() {
     const { unidadeAtiva } = useContext(AuthContext);
     const { podeEditar, podeExcluir, somenteLeitura } = usePermissoes();
 
     // Estados de carregamento e listagem
-    const [registros, setRegistros] = useState<any[]>([]);
-    const [ciclosOpcoes, setCiclosOpcoes] = useState<any[]>([]);
+    const [registros, setRegistros] = useState<RegistoCampo[]>([]);
+    const [ciclosOpcoes, setCiclosOpcoes] = useState<Ciclo[]>([]);
     const [loading, setLoading] = useState(true);
     const [termoPesquisa, setTermoPesquisa] = useState('');
 
     // 🟢 CORREÇÃO 1: Estados do Formulário mapeados 100% com o TIPO_CHOICES do Django
     const [idEdit, setIdEdit] = useState<number | null>(null);
     const [cicloId, setCicloId] = useState('');
-    const [tipo, setTipo] = useState('REGA'); // Inicia com 'REGA' que é uma escolha válida
+    const [tipo, setTipo] = useState<TipoRegisto>('REGA'); // Inicia com 'REGA' que é uma escolha válida
     const [dataAtividade, setDataAtividade] = useState(new Date().toISOString().split('T')[0]);
     const [detalhesTexto, setDetalhesTexto] = useState('');
 
@@ -180,23 +182,23 @@ export default function Diario() {
             alert(idEdit !== null ? 'Registro atualizado com sucesso!' : 'Atividade registrada com sucesso!');
             limparFormulario();
             carregarRegistrosDoDiario();
-        } catch (error: any) {
+        } catch (error) {
             // Falha de rede (sem resposta do servidor): a conexão caiu durante
             // o envio → guarda offline (criação ou edição) em vez de perder.
-            if (!error.response) {
+            if (!respostaDoErro(error)) {
                 await salvarOffline(descricaoCompilada);
                 return;
             }
-            console.error('Erro ao salvar no diário:', error.response?.data || error.message);
+            console.error('Erro ao salvar no diário:', detalheDoErro(error));
             alert('Erro ao salvar lançamento. Verifique os dados inseridos.');
         }
     };
 
-    const handleEditar = (reg: any) => {
+    const handleEditar = (reg: RegistoCampo) => {
         setIdEdit(reg.id);
-        setCicloId(String(reg.ciclo?.id || reg.ciclo));
+        setCicloId(String(reg.ciclo));
         setTipo(reg.tipo);
-        const dataRaw = reg.data_atividade || reg.data_registo || '';
+        const dataRaw = reg.data_registo || '';
         setDataAtividade(dataRaw.substring(0, 10));
         setDetalhesTexto(reg.descricao || '');
         setNomeInsumo('');
@@ -229,9 +231,9 @@ export default function Diario() {
             await api.delete(`/caderno/diario/${id}/`);
             alert('Registro removido.');
             carregarRegistrosDoDiario();
-        } catch (error: any) {
+        } catch (error) {
             // Falha de rede → guarda a exclusão offline em vez de falhar.
-            if (!error.response) {
+            if (!respostaDoErro(error)) {
                 await excluirOffline(id);
                 return;
             }
@@ -259,8 +261,8 @@ export default function Diario() {
             if (termoPesquisa === '') return true;
             const busca = termoPesquisa.toLowerCase();
             const texto = reg.descricao?.toLowerCase() || '';
-            const cultura = (reg.cultura_nome || reg.ciclo_detalhes?.cultura || '').toLowerCase();
-            const talhao = (reg.talhao_nome || reg.ciclo_detalhes?.talhao || '').toLowerCase();
+            const cultura = (reg.cultura_nome || '').toLowerCase();
+            const talhao = (reg.talhao_nome || '').toLowerCase();
             return texto.includes(busca) || cultura.includes(busca) || talhao.includes(busca);
         });
 
@@ -305,7 +307,7 @@ export default function Diario() {
                             <option value="">Selecione o plantio alvo...</option>
                             {ciclosOpcoes.map(c => (
                                 <option key={c.id} value={c.id}>
-                                    {c.cultura_nome || c.cultura?.nome} — {c.talhao_nome || c.talhao?.nome}
+                                    {c.cultura_nome} — {c.talhao_nome}
                                 </option>
                             ))}
                         </select>
@@ -319,7 +321,7 @@ export default function Diario() {
                         <div>
                             <label style={{ display: 'block', marginBottom: '0.4rem', fontWeight: '600', color: '#1E293B' }}>Natureza do Registro</label>
                             {/* 🟢 CORREÇÃO 3: Options do seletor alinhadas exatamente com as chaves do Django choices */}
-                            <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '4px', border: '1px solid #E2E8F0', background: '#ffffff' }}>
+                            <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoRegisto)} style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '4px', border: '1px solid #E2E8F0', background: '#ffffff' }}>
                                 <option value="REGA">💧 Rega / Irrigação</option>
                                 <option value="INSUMO">🧪 Aplicação de Insumo / Adubo</option>
                                 <option value="OBSERVACAO">👁️ Observação (Pragas, Doenças, Fenologia)</option>
@@ -461,7 +463,7 @@ export default function Diario() {
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '0.6rem' }}>
                                             <div>
                                                 <span style={{ fontWeight: 'bold', color: '#1E293B', fontSize: '1.05rem' }}>
-                                                    {reg.cultura_nome || `Cultivo #${reg.ciccode || reg.ciclo}`}
+                                                    {reg.cultura_nome || `Cultivo #${reg.ciclo}`}
                                                 </span>
                                                 <span style={{ fontSize: '0.8rem', color: '#64748B', marginLeft: '0.5rem' }}>
                                                     📍 Lote: {reg.talhao_nome || 'Área Geral'}
@@ -482,7 +484,7 @@ export default function Diario() {
 
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #E2E8F0', paddingTop: '0.6rem' }}>
                                             <small style={{ color: '#94A3B8' }}>
-                                                📅 Atividade: {new Date(reg.data_atividade || reg.data_registo).toLocaleDateString('pt-BR')} {reg.autor_nome ? `• Por: ${reg.autor_nome}` : ''}
+                                                📅 Atividade: {new Date(reg.data_registo).toLocaleDateString('pt-BR')} {reg.autor_nome ? `• Por: ${reg.autor_nome}` : ''}
                                             </small>
                                                 {(podeEditar || podeExcluir) && (
                                                 <div style={{ display: 'flex', gap: '0.5rem' }}>

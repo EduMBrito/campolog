@@ -5,16 +5,18 @@ import api from '../services/api';
 import { AuthContext } from '../contexts/AuthContext';
 import { usePermissoes } from '../hooks/usePermissoes';
 import styles from './Ciclos.module.css';
+import type { Ciclo, Cultura, Talhao } from '../types/api';
+import { detalheDoErro } from '../utils/erros';
 
 export default function Ciclos() {
     const navigate = useNavigate();
     const { unidadeAtiva } = useContext(AuthContext);
     const { podeEditar, podeExcluir, somenteLeitura } = usePermissoes();
-    const [cicloQr, setCicloQr] = useState<any>(null);
+    const [cicloQr, setCicloQr] = useState<Ciclo | null>(null);
     const qrRef = useRef<HTMLDivElement>(null);
 
     // Estados de listagem da tabela e loaders
-    const [ciclos, setCiclos] = useState<any[]>([]);
+    const [ciclos, setCiclos] = useState<Ciclo[]>([]);
     const [loading, setLoading] = useState(true);
     
     // ➡️ RECURSO RECUPERADO: Estados de Filtragem Combinada
@@ -22,8 +24,8 @@ export default function Ciclos() {
     const [filtroStatus, setFiltroStatus] = useState('TODOS');
 
     // Coleções para os dropdowns (selects) do formulário
-    const [talhoesOpcoes, setTalhoesOpcoes] = useState<any[]>([]);
-    const [culturasOpcoes, setCulturasOpcoes] = useState<any[]>([]);
+    const [talhoesOpcoes, setTalhoesOpcoes] = useState<Talhao[]>([]);
+    const [culturasOpcoes, setCulturasOpcoes] = useState<Cultura[]>([]);
 
     // Estados do Formulário (Alinhados com o models.py do Django)
     const [idEdit, setIdEdit] = useState<number | null>(null);
@@ -86,16 +88,16 @@ export default function Ciclos() {
 
             limparFormulario();
             carregarCiclos();
-        } catch (error: any) {
-            console.error('Erro ao guardar ciclo:', error.response?.data || error.message);
+        } catch (error) {
+            console.error('Erro ao guardar ciclo:', detalheDoErro(error));
             alert('Erro ao salvar ciclo. Certifique-se de que preencheu todos os campos.');
         }
     };
 
-    const handleEditar = (ciclo: any) => {
+    const handleEditar = (ciclo: Ciclo) => {
         setIdEdit(ciclo.id);
-        setTalhaoId(String(ciclo.talhao?.id || ciclo.talhao));
-        setCulturaId(String(ciclo.cultura?.id || ciclo.cultura));
+        setTalhaoId(String(ciclo.talhao));
+        setCulturaId(String(ciclo.cultura));
         setDataInicio(ciclo.data_inicio);
         setDataFimPrevista(ciclo.data_fim_prevista);
         setStatus(ciclo.status);
@@ -185,8 +187,8 @@ export default function Ciclos() {
 
     // ➡️ LÓGICA DE FILTRAGEM COMBINADA (Cruzamento de Dados)
     const ciclosFiltrados = ciclos.filter(c => {
-        const nomeCultura = c.cultura_nome || c.cultura?.nome || '';
-        const nomeTalhao = c.talhao_nome || c.talhao?.nome || '';
+        const nomeCultura = c.cultura_nome || '';
+        const nomeTalhao = c.talhao_nome || '';
         const statusCiclo = c.status || '';
 
         // Condição 1: Filtro por texto (Cultura ou Lote/Talhão)
@@ -339,8 +341,8 @@ export default function Ciclos() {
                                 </thead>
                                 <tbody>
                                     {ciclosFiltrados.map((c) => {
-                                        const nomeCultura = c.cultura_nome || c.cultura?.nome || `Cultura #${c.cultura}`;
-                                        const nomeTalhao = c.talhao_nome || c.talhao?.nome || `Talhão #${c.talhao}`;
+                                        const nomeCultura = c.cultura_nome || `Cultura #${c.cultura}`;
+                                        const nomeTalhao = c.talhao_nome || `Talhão #${c.talhao}`;
                                         return (
                                             <tr key={c.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
                                                 <td style={{ padding: '0.75rem' }}>

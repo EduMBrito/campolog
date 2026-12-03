@@ -1,7 +1,8 @@
 import api from './api';
+import type { RegistoCampo, RelatorioCiclo } from '../types/api';
 
 export const cadernoService = {
-    getRegistos: () => api.get('/caderno/diario/'),
+    getRegistos: () => api.get<RegistoCampo[]>('/caderno/diario/'),
     
     // Mudamos 'data' para receber FormData
     createRegisto: (formData: FormData) => api.post('/caderno/diario/', formData, {
@@ -19,6 +20,6 @@ export const cadernoService = {
     
     deleteRegisto: (id: number) => api.delete(`/caderno/diario/${id}/`),
 
-    getRelatorioCiclo: (id: string) => api.get(`/caderno/relatorios/ciclo/${id}/`),
+    getRelatorioCiclo: (id: string) => api.get<RelatorioCiclo>(`/caderno/relatorios/ciclo/${id}/`),
     
 };

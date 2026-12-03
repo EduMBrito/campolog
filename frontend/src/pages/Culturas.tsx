@@ -1,15 +1,15 @@
-import React, { useState, useEffect, useRef, useContext } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
-import { AuthContext } from '../contexts/AuthContext';
 import { usePermissoes } from '../hooks/usePermissoes';
 import styles from './Culturas.module.css';
+import type { Cultura } from '../types/api';
+import { detalheDoErro } from '../utils/erros';
 
 export default function Culturas() {
-    const { unidadeAtiva: _ } = useContext(AuthContext); // keep for future use
     const { podeEditar, podeExcluir, somenteLeitura } = usePermissoes();
 
-    const [culturas, setCulturas] = useState<any[]>([]);
+    const [culturas, setCulturas] = useState<Cultura[]>([]);
     const [loading, setLoading] = useState(true);
     const [termoPesquisa, setTermoPesquisa] = useState('');
 
@@ -61,13 +61,13 @@ export default function Culturas() {
 
             limparFormulario();
             carregarCulturas();
-        } catch (error: any) {
-            console.error('Erro ao salvar cultura:', error.response?.data || error.message);
+        } catch (error) {
+            console.error('Erro ao salvar cultura:', detalheDoErro(error));
             alert('Erro ao salvar. Verifique se os dados estão corretos.');
         }
     };
 
-    const handleEditar = (cultura: any) => {
+    const handleEditar = (cultura: Cultura) => {
         setIdEdit(cultura.id);
         setNome(cultura.nome);
         setVariedade(cultura.variedade || '');

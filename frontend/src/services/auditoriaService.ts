@@ -1,4 +1,5 @@
 import api from './api';
+import type { ValorJson } from '../types/api';
 
 export interface LogAuditoria {
   id: number;
@@ -8,8 +9,8 @@ export interface LogAuditoria {
   acao_display: string;
   entidade: string;
   entidade_id: string | null;
-  dados_anteriores: Record<string, any> | null;
-  dados_novos: Record<string, any> | null;
+  dados_anteriores: Record<string, ValorJson> | null;
+  dados_novos: Record<string, ValorJson> | null;
   unidade: number | null;
   unidade_nome: string | null;
   timestamp: string;

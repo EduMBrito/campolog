@@ -5,9 +5,10 @@ from rest_framework.permissions import IsAuthenticated
 
 from .models import Cultura, Talhao, CicloCultivo
 from .serializers import CulturaSerializer, TalhaoSerializer, CicloCultivoSerializer
-from caderno.models import RegistoCampo, UnidadeProdutiva
+from caderno.models import RegistoCampo
 from caderno.serializers import RegistoCampoSerializer
 from core.views import BaseTenantViewSet
+from core.tenancy import exigir_unidade_ativa
 from core.permissions import RoleBasedPermission
 from core.audit import AuditMixin
 
@@ -34,20 +35,17 @@ class DashboardStatsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        unidade_id = request.META.get('HTTP_X_UNIDADE_ID', '').strip().replace('"', '').replace("'", "")
-        if not unidade_id:
-            return Response({'erro': 'Unidade produtiva ativa não identificada no cabeçalho.'}, status=400)
+        unidade = exigir_unidade_ativa(request)
 
-        unidade_obj = UnidadeProdutiva.objects.filter(id=unidade_id).first() if unidade_id.isdigit() else None
-        unidade_nome = unidade_obj.nome if unidade_obj else f"Unidade #{unidade_id}"
-
-        ultimos_registros = RegistoCampo.objects.filter(unidade_id=unidade_id).order_by('-id')[:5]
+        ultimos_registros = RegistoCampo.objects.filter(unidade=unidade).order_by('-id')[:5]
 
         return Response({
-            'unidade_nome': unidade_nome,
-            'total_talhoes': Talhao.objects.filter(unidade_id=unidade_id).count(),
+            'unidade_nome': unidade.nome,
+            'total_talhoes': Talhao.objects.filter(unidade=unidade).count(),
             'culturas_cadastradas': Cultura.objects.count(),
-            'ciclos_ativos': CicloCultivo.objects.filter(unidade_id=unidade_id, status='ATIVO').count(),
-            'total_diario': RegistoCampo.objects.filter(unidade_id=unidade_id).count(),
-            'ultimas_atividades': RegistoCampoSerializer(ultimos_registros, many=True).data,
+            'ciclos_ativos': CicloCultivo.objects.filter(unidade=unidade, status='ATIVO').count(),
+            'total_diario': RegistoCampo.objects.filter(unidade=unidade).count(),
+            'ultimas_atividades': RegistoCampoSerializer(
+                ultimos_registros, many=True, context={'request': request}
+            ).data,
         })

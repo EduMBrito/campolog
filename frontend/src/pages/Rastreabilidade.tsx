@@ -160,8 +160,7 @@ export default function Rastreabilidade() {
                                             <img src={reg.anexo} alt="Anexo do registro" style={{ maxWidth: '100%', borderRadius: '6px' }} />
                                         </div>
                                     )}
-                                    
-                                    <div className={styles.itemAuthor}>Registrado por: {reg.autor_nome}</div>
+
                                 </div>
                             </div>
                             );

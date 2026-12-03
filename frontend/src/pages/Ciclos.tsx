@@ -134,7 +134,7 @@ export default function Ciclos() {
         const variedade = cicloQr.cultura_variedade || '';
         const nomeTalhao = cicloQr.talhao_nome || `Talhão #${cicloQr.talhao}`;
         const nomeUnidade = cicloQr.unidade_nome || '';
-        const url = `${window.location.origin}/rastreabilidade/${cicloQr.id}`;
+        const url = `${window.location.origin}/rastreabilidade/${cicloQr.codigo_publico}`;
 
         const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -385,7 +385,7 @@ export default function Ciclos() {
                                                                 style={{ padding: '0.25rem 0.5rem', backgroundColor: '#F59E0B', color: '#ffffff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>
                                                                 QR Code
                                                             </button>
-                                                            <button type="button" onClick={() => navigate(`/rastreabilidade/${c.id}`)}
+                                                            <button type="button" onClick={() => navigate(`/rastreabilidade/${c.codigo_publico}`)}
                                                                 style={{ padding: '0.25rem 0.5rem', backgroundColor: '#2D5A27', color: '#ffffff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>
                                                                 Histórico
                                                             </button>
@@ -422,14 +422,14 @@ export default function Ciclos() {
                         {/* QR Code renderizado (também usado para impressão) */}
                         <div ref={qrRef} style={{ display: 'inline-block', padding: '1rem', border: '3px solid #2D5A27', borderRadius: '8px', backgroundColor: '#ffffff' }}>
                             <QRCode
-                                value={`${window.location.origin}/rastreabilidade/${cicloQr.id}`}
+                                value={`${window.location.origin}/rastreabilidade/${cicloQr.codigo_publico}`}
                                 size={200}
                                 fgColor="#1E293B"
                             />
                         </div>
 
                         <p style={{ color: '#94A3B8', fontSize: '0.75rem', marginTop: '0.75rem', wordBreak: 'break-all' }}>
-                            {`${window.location.origin}/rastreabilidade/${cicloQr.id}`}
+                            {`${window.location.origin}/rastreabilidade/${cicloQr.codigo_publico}`}
                         </p>
 
                         <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem', justifyContent: 'center' }}>

@@ -1,12 +1,13 @@
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import ValidationError, PermissionDenied
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.views import TokenObtainPairView
 from .serializers import UserSerializer, CustomTokenObtainPairSerializer
-from caderno.models import UnidadeProdutiva
+from core.tenancy import exigir_unidade_ativa, obter_unidade_ativa
+from .permissions import IsAdmin
 
 User = get_user_model()
 
@@ -21,37 +22,24 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 class UserViewSet(viewsets.ModelViewSet):
     """
     API para gerir os usuários vinculados à Unidade Produtiva ativa.
+
+    Exclusiva para ADMIN, e só dentro de uma unidade da qual ele é membro.
     """
     serializer_class = UserSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAdmin]
 
     def get_queryset(self):
-        unidade_id = self.request.META.get('HTTP_X_UNIDADE_ID')
-        if not unidade_id:
+        unidade = obter_unidade_ativa(self.request)
+        if unidade is None:
             return User.objects.none()
-        
-        try:
-            # Busca a unidade pelo cabeçalho
-            unidade = UnidadeProdutiva.objects.get(id=unidade_id)
-            # Retorna diretamente os usuários dela
-            return unidade.usuarios.all()
-        except UnidadeProdutiva.DoesNotExist:
-            return User.objects.none()
+        return unidade.usuarios.all()
 
     def perform_create(self, serializer):
-        unidade_id = self.request.META.get('HTTP_X_UNIDADE_ID')
-        if not unidade_id:
-            raise ValidationError({"detail": "Nenhuma unidade produtiva ativa informada no cabeçalho."})
-        
-        # 1. Salva o usuário (criptografando a senha via serializer)
+        unidade = exigir_unidade_ativa(self.request)
+        # Salva o usuário (senha criptografada no serializer) e o vincula
+        # à unidade ativa.
         novo_usuario = serializer.save()
-        
-        # 2. Vincula o usuário recém-criado à Unidade Produtiva ativa automaticamente
-        try:
-            unidade = UnidadeProdutiva.objects.get(id=unidade_id)
-            unidade.usuarios.add(novo_usuario)
-        except UnidadeProdutiva.DoesNotExist:
-            raise ValidationError({"detail": "A unidade produtiva informada não existe."})
+        unidade.usuarios.add(novo_usuario)
 
 
 class TodosUsuariosView(APIView):

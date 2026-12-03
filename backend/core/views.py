@@ -2,13 +2,13 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import viewsets
-from rest_framework.exceptions import ValidationError
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from caderno.models import UnidadeProdutiva
 from .models import LogAuditoria
 from .serializers import LogAuditoriaSerializer
 from .permissions import CanViewAuditoria
+from .tenancy import exigir_unidade_ativa, obter_unidade_ativa
 
 
 
@@ -28,18 +28,15 @@ class BaseTenantViewSet(viewsets.ModelViewSet):
     injeta o ID da Unidade Produtiva na criação dos registos.
     """
     def get_queryset(self):
-        # Captura o crachá enviado pelo React nos headers HTTP
-        unidade_id = self.request.META.get('HTTP_X_UNIDADE_ID')
-        if not unidade_id:
-            return self.queryset.none()  # Segurança: não enviou, não recebe nada
-        return self.queryset.filter(unidade_id=unidade_id)
+        # Só devolve dados se o usuário for membro da unidade do cabeçalho.
+        unidade = obter_unidade_ativa(self.request)
+        if unidade is None:
+            return self.queryset.none()
+        return self.queryset.filter(unidade=unidade)
 
     def perform_create(self, serializer):
-        unidade_id = self.request.META.get('HTTP_X_UNIDADE_ID')
-        if not unidade_id:
-            raise ValidationError({"detail": "Nenhuma unidade produtiva ativa informada."})
-        # Salva o modelo injetando automaticamente a unidade correta
-        serializer.save(unidade_id=unidade_id)
+        # Salva o modelo injetando a unidade ativa, já conferido o vínculo.
+        serializer.save(unidade=exigir_unidade_ativa(self.request))
 
 class MinhasUnidadesView(APIView):
     """Devolve apenas as unidades que o utilizador logado tem acesso"""
@@ -74,9 +71,7 @@ class LogAuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
         if getattr(self.request.user, 'role', None) == 'ADMIN':
             return qs
 
-        unidade_id = self.request.META.get('HTTP_X_UNIDADE_ID')
-        if unidade_id:
-            unidade_id = str(unidade_id).strip().strip('"').strip("'")
-            if unidade_id.isdigit():
-                return qs.filter(unidade_id=unidade_id)
-        return qs.none()
+        unidade = obter_unidade_ativa(self.request)
+        if unidade is None:
+            return qs.none()
+        return qs.filter(unidade=unidade)

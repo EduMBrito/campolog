@@ -1,3 +1,4 @@
+from django.test import TestCase
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 from rest_framework import status
@@ -114,3 +115,12 @@ class AuditoriaTestCase(APITestCase):
         self.assertEqual(resp.status_code, status.HTTP_200_OK, resp.content)
         results = resp.data["results"] if isinstance(resp.data, dict) and "results" in resp.data else resp.data
         self.assertGreaterEqual(len(results), 1)
+
+
+class HealthTests(TestCase):
+    """Healthcheck usado pelo Nginx do Compose de produção."""
+
+    def test_health_consulta_banco_e_responde_ok(self):
+        resposta = self.client.get("/health/")
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.json(), {"status": "ok"})

@@ -1,0 +1,8 @@
+# Contexto da imagem nginx (raiz do repositório)
+.git
+**/node_modules
+frontend/dist
+backend/media
+backend/staticfiles
+**/__pycache__
+**/.env

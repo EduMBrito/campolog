@@ -2,13 +2,14 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework.exceptions import ValidationError, PermissionDenied
+from rest_framework.exceptions import PermissionDenied
 from core.permissions import RoleBasedPermission
 from django.contrib.auth import get_user_model
 from .models import RegistoCampo, UnidadeProdutiva
 from agronomia.models import CicloCultivo
 from .serializers import RegistoCampoSerializer, RelatorioCicloSerializer, UnidadeSerializer
 from core.views import BaseTenantViewSet
+from core.tenancy import exigir_unidade_ativa
 from core.audit import AuditMixin
 from core.models import LogAuditoria
 
@@ -21,12 +22,8 @@ class RegistoCampoViewSet(AuditMixin, BaseTenantViewSet):
     permission_classes = [IsAuthenticated, RoleBasedPermission]
 
     def perform_create(self, serializer):
-        unidade_id = self.request.META.get('HTTP_X_UNIDADE_ID')
-        if not unidade_id:
-            raise ValidationError({"detail": "Nenhuma unidade produtiva ativa informada."})
-
-        # Salva injetando o AUTOR e a UNIDADE ao mesmo tempo!
-        serializer.save(autor=self.request.user, unidade_id=unidade_id)
+        # Salva injetando o AUTOR e a UNIDADE ativa (vínculo conferido).
+        serializer.save(autor=self.request.user, unidade=exigir_unidade_ativa(self.request))
         # perform_update/destroy são auditados pelo AuditMixin; o create é
         # registado aqui por causa da injeção de autor/unidade.
         self.registrar_log(

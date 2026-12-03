@@ -10,6 +10,8 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'username', 'email', 'first_name', 'last_name', 'role', 'password', 'is_superuser']
         extra_kwargs = {'password': {'write_only': True}} # A senha não volta no GET
+        # Superusuário só pelo createsuperuser/admin do Django, nunca pela API.
+        read_only_fields = ['is_superuser']
 
     def create(self, validated_data):
         user = User(

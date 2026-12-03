@@ -1,4 +1,6 @@
 from rest_framework import serializers
+
+from core.tenancy import obter_unidade_ativa
 from .models import Cultura, Talhao, CicloCultivo
 
 
@@ -25,3 +27,10 @@ class CicloCultivoSerializer(serializers.ModelSerializer):
         model = CicloCultivo
         fields = '__all__'
         read_only_fields = ['unidade']
+
+    def validate_talhao(self, talhao: Talhao) -> Talhao:
+        """O talhão do ciclo precisa pertencer à unidade ativa do usuário."""
+        unidade = obter_unidade_ativa(self.context["request"])
+        if unidade is None or talhao.unidade_id != unidade.id:
+            raise serializers.ValidationError("Talhão não pertence à unidade produtiva ativa.")
+        return talhao

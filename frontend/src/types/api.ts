@@ -39,6 +39,8 @@ export interface Ciclo {
   data_inicio: string;
   data_fim_prevista: string;
   status: StatusCiclo;
+  /** Endereço público do QR Code: /rastreabilidade/<codigo_publico> */
+  codigo_publico: string;
   cultura_nome: string;
   cultura_variedade: string;
   talhao_nome: string;
@@ -67,6 +69,7 @@ export interface RegistoCampo {
   tipo_display: string;
   descricao: string;
   quantidade: string | null;
+  /** URL assinada com validade; links novos a cada consulta à API */
   anexo: string | null;
   autor_nome: string;
   talhao_nome: string;
@@ -110,6 +113,9 @@ export interface DashboardStats {
   ultimas_atividades: RegistoCampo[];
 }
 
+/** caderno.RegistoPublicoSerializer: registro sem identificar o autor (LGPD) */
+export type RegistoPublico = Omit<RegistoCampo, 'autor' | 'autor_nome'>;
+
 /** caderno.RelatorioCicloSerializer (página pública do QR Code) */
 export interface RelatorioCiclo {
   id: number;
@@ -119,5 +125,5 @@ export interface RelatorioCiclo {
   data_inicio: string;
   data_fim_prevista: string;
   status: StatusCiclo;
-  registos: RegistoCampo[];
+  registos: RegistoPublico[];
 }

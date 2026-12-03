@@ -100,6 +100,12 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Anexos só por URL assinada (caderno/midia.py). A validade vale para o link,
+# não para a página: cada consulta à API gera links novos.
+MIDIA_URL_VALIDADE_SEGUNDOS = config("MIDIA_URL_VALIDADE_SEGUNDOS", default=3600, cast=int)
+# Em produção o Nginx entrega o arquivo via X-Accel-Redirect.
+MIDIA_SERVIR_VIA_NGINX = False
+
 # Chave primária padrão
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

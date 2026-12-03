@@ -45,5 +45,7 @@ class DashboardStatsView(APIView):
             'culturas_cadastradas': Cultura.objects.count(),
             'ciclos_ativos': CicloCultivo.objects.filter(unidade=unidade, status='ATIVO').count(),
             'total_diario': RegistoCampo.objects.filter(unidade=unidade).count(),
-            'ultimas_atividades': RegistoCampoSerializer(ultimos_registros, many=True).data,
+            'ultimas_atividades': RegistoCampoSerializer(
+                ultimos_registros, many=True, context={'request': request}
+            ).data,
         })

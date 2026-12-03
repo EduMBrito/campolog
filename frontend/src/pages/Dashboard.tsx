@@ -3,12 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { AuthContext } from '../contexts/AuthContext';
 import styles from './Dashboard.module.css';
+import type { DashboardStats } from '../types/api';
+import { respostaDoErro } from '../utils/erros';
 
 export default function Dashboard() {
     const { user, unidadeAtiva, loading: ctxLoading, logout } = useContext(AuthContext);
     const navigate = useNavigate();
 
-    const [stats, setStats] = useState<any>(null);
+    const [stats, setStats] = useState<DashboardStats | null>(null);
     const [loading, setLoading] = useState(true);
 
     const nomeUsuarioExibir = user?.username || 'Usuário';
@@ -33,18 +35,19 @@ const carregarMetricasAnaliticas = async () => {
             setLoading(true);
             console.log("Iniciando requisição para /agronomia/dashboard-stats/ com unidade:", unidadeAtiva);
             
-            const response = await api.get('/agronomia/dashboard-stats/');
+            const response = await api.get<DashboardStats>('/agronomia/dashboard-stats/');
             
             console.log("Resposta recebida do Backend:", response.data);
             setStats(response.data);
             setLoading(false); // 🟢 Movido para cá (Sucesso)
             
-        } catch (error: any) {
+        } catch (error) {
             console.error("Erro CRÍTICO ao buscar telemetria:", error);
             
-            if (error.response) {
-                console.error("Status do Erro:", error.response.status);
-                console.error("Dados do Erro:", error.response.data);
+            const resposta = respostaDoErro(error);
+            if (resposta) {
+                console.error("Status do Erro:", resposta.status);
+                console.error("Dados do Erro:", resposta.data);
             }
             setStats(null);
             setLoading(false); // 🟢 Movido para cá (Erro) - Isso VAI destravar a tela!
@@ -197,7 +200,7 @@ const carregarMetricasAnaliticas = async () => {
                         <p style={{ color: '#64748B', textAlign: 'center', padding: '2rem' }}>Nenhuma atividade registrada neste campus ainda.</p>
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                            {stats.ultimas_atividades.map((atv: any) => (
+                            {stats.ultimas_atividades.map((atv) => (
                                 <div key={atv.id} style={{ padding: '1rem', borderRadius: '6px', border: '1px solid #E2E8F0', background: '#F8FAFC', borderLeft: atv.tipo === 'OBSERVACAO' ? '4px solid #F59E0B' : '4px solid #2D5A27' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.4rem' }}>
                                         <span style={{ fontWeight: 'bold', color: '#1E293B' }}>{atv.cultura_nome}</span>

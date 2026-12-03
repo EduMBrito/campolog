@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import type { Unidade, UsuarioResumo } from '../types/api';
+import { detalheDoErro } from '../utils/erros';
 
 const ROLE_LABEL: Record<string, string> = {
     ADMIN: 'Administrador',
@@ -17,9 +19,9 @@ const ROLE_COLORS: Record<string, { bg: string; color: string }> = {
 };
 
 export default function Unidades() {
-    const [unidades, setUnidades] = useState<any[]>([]);
-    const [todosUsuarios, setTodosUsuarios] = useState<any[]>([]);
-    const [unidadeSelecionada, setUnidadeSelecionada] = useState<any>(null);
+    const [unidades, setUnidades] = useState<Unidade[]>([]);
+    const [todosUsuarios, setTodosUsuarios] = useState<UsuarioResumo[]>([]);
+    const [unidadeSelecionada, setUnidadeSelecionada] = useState<Unidade | null>(null);
     const [loading, setLoading] = useState(true);
 
     // Form de unidade
@@ -71,13 +73,13 @@ export default function Unidades() {
             }
             limparFormulario();
             carregarUnidades();
-        } catch (error: any) {
-            console.error('Erro ao salvar unidade:', error.response?.data || error.message);
+        } catch (error) {
+            console.error('Erro ao salvar unidade:', detalheDoErro(error));
             alert('Erro ao salvar. Verifique os dados e tente novamente.');
         }
     };
 
-    const handleEditar = (u: any) => {
+    const handleEditar = (u: Unidade) => {
         setIdEdit(u.id);
         setNome(u.nome || '');
         setCnpj(u.cnpj_ou_codigo || '');
@@ -97,7 +99,7 @@ export default function Unidades() {
         }
     };
 
-    const handleSelecionarUnidade = async (u: any) => {
+    const handleSelecionarUnidade = async (u: Unidade) => {
         try {
             const res = await api.get(`/caderno/unidades/${u.id}/`);
             setUnidadeSelecionada(res.data);
@@ -116,12 +118,13 @@ export default function Unidades() {
             setUsuarioParaAdicionar('');
             handleSelecionarUnidade(unidadeSelecionada);
             carregarUnidades();
-        } catch (error: any) {
+        } catch {
             alert('Erro ao adicionar usuário.');
         }
     };
 
     const handleRemoverUsuario = async (usuarioId: number, usuarioNome: string) => {
+        if (!unidadeSelecionada) return;
         if (!window.confirm(`Remover ${usuarioNome} desta unidade?`)) return;
         try {
             await api.post(`/caderno/unidades/${unidadeSelecionada.id}/remover-usuario/`, {
@@ -142,7 +145,7 @@ export default function Unidades() {
         setAtivo(true);
     };
 
-    const idsNaUnidade = new Set((unidadeSelecionada?.usuarios || []).map((u: any) => u.id));
+    const idsNaUnidade = new Set((unidadeSelecionada?.usuarios || []).map((u) => u.id));
     const usuariosDisponiveis = todosUsuarios.filter(u => !idsNaUnidade.has(u.id));
 
     return (
@@ -299,7 +302,7 @@ export default function Unidades() {
                                 </p>
                             ) : (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                                    {unidadeSelecionada.usuarios.map((u: any) => {
+                                    {unidadeSelecionada.usuarios.map((u) => {
                                         const cores = ROLE_COLORS[u.role] || ROLE_COLORS.DISCENTE;
                                         return (
                                             <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', borderRadius: '6px', border: '1px solid #E2E8F0', background: '#ffffff' }}>

@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { cadernoService } from '../services/cadernoService';
+import { respostaDoErro } from './erros';
 
 // ---------------------------------------------------------------------------
 // Fila de sincronização offline (M8 - PWA)
@@ -104,10 +105,10 @@ export const offlineQueue = {
                     if (item.operacao === 'deletar' && item.registoId !== undefined) {
                         try {
                             await cadernoService.deleteRegisto(item.registoId);
-                        } catch (err: any) {
+                        } catch (err) {
                             // 404/410: registo já não existe no servidor → exclusão
                             // já concluída; segue para remover o item da fila.
-                            const status = err?.response?.status;
+                            const status = respostaDoErro(err)?.status;
                             if (status !== 404 && status !== 410) throw err;
                         }
                     } else {

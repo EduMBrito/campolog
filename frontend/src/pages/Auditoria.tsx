@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 import { auditoriaService, type LogAuditoria, type FiltrosAuditoria } from '../services/auditoriaService';
 import styles from './Auditoria.module.css';
+import type { ValorJson } from '../types/api';
 
 // Nomes amigáveis para os models registados no log
 const ENTIDADES: Record<string, string> = {
@@ -30,7 +31,7 @@ function formatarData(iso: string): string {
     }
 }
 
-function formatarValor(v: any): string {
+function formatarValor(v: ValorJson | undefined): string {
     if (v === null || v === undefined || v === '') return '—';
     if (typeof v === 'object') return JSON.stringify(v);
     return String(v);
@@ -38,8 +39,8 @@ function formatarValor(v: any): string {
 
 interface LinhaDiff {
     campo: string;
-    antes: any;
-    depois: any;
+    antes: ValorJson | undefined;
+    depois: ValorJson | undefined;
 }
 
 // Compara os snapshots e devolve apenas o que mudou (ou tudo, no caso de criar/excluir)
@@ -80,7 +81,7 @@ export default function Auditoria() {
 
             const resp = await auditoriaService.getLogs(filtros);
             // Endpoint sem paginação devolve array direto; tolera formato paginado por segurança
-            const data: any = resp.data;
+            const data = resp.data as LogAuditoria[] | { results?: LogAuditoria[] };
             setLogs(Array.isArray(data) ? data : data?.results ?? []);
         } catch (error) {
             console.error('Erro ao carregar logs de auditoria:', error);

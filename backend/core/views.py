@@ -1,3 +1,5 @@
+from django.db import DatabaseError, connection
+from django.http import JsonResponse
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -11,6 +13,20 @@ from .serializers import LogAuditoriaSerializer
 from .permissions import CanViewAuditoria
 
 
+
+
+def health(request):
+    """
+    Healthcheck de infraestrutura: confirma que o Gunicorn responde e que o
+    banco aceita consulta. Usado pelo healthcheck do Nginx no Compose de
+    produção. Devolve 503 se o banco estiver inacessível.
+    """
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except DatabaseError:
+        return JsonResponse({"status": "erro", "banco": "indisponivel"}, status=503)
+    return JsonResponse({"status": "ok"})
 
 
 @api_view(["GET"])

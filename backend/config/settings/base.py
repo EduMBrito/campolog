@@ -1,5 +1,8 @@
 """
-Configurações do CampoLog.
+Configurações comuns do CampoLog.
+
+Não use este módulo diretamente: aponte DJANGO_SETTINGS_MODULE para
+config.settings.development (padrão local) ou config.settings.production.
 """
 import os
 from pathlib import Path
@@ -8,7 +11,7 @@ from decouple import config, Csv
 from corsheaders.defaults import default_headers
 
 # Paths
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Segurança
 SECRET_KEY = config("SECRET_KEY", default="django-insecure-dev-key-change-in-production")

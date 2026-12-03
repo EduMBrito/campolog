@@ -1,0 +1,15 @@
+# Site do CampoLog no Caddy (pve-proxy, 172.16.172.10).
+# Instalado como /etc/caddy/sites/campolog.caddy. Ver docs/DEPLOY.md.
+# Sem HSTS, de propósito: ver docs/AMBIENTE-SERVIDOR.md, seção 4.1.
+campolog.zonarural.ifsertao-pe.edu.br {
+    tls /etc/caddy/certs/zonarural.crt /etc/caddy/certs/zonarural.key
+    reverse_proxy 172.16.172.11:8002
+    encode gzip
+    request_body {
+        max_size 20MB
+    }
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+    }
+}

@@ -1,0 +1,32 @@
+# Compose de PRODUÇÃO do CampoLog — servidor do campus (pve-apps, 172.16.172.11).
+#
+# No servidor este arquivo vira /opt/stacks/campolog/docker-compose.yml.
+# NÃO confundir com o docker-compose.yml da raiz, que é de desenvolvimento e
+# sobe PostgreSQL próprio. Aqui não há postgres nem redis: o banco está na
+# pve-db (172.16.172.12). Ver docs/DEPLOY.md.
+
+services:
+  web:
+    image: ghcr.io/edumbrito/campolog-web:${IMAGE_TAG:?defina IMAGE_TAG no .env}
+    restart: unless-stopped
+    mem_limit: 512m
+    volumes:
+      - ./media:/app/media
+    env_file: .env
+
+  nginx:
+    image: ghcr.io/edumbrito/campolog-nginx:${IMAGE_TAG:?defina IMAGE_TAG no .env}
+    restart: unless-stopped
+    mem_limit: 128m
+    ports:
+      # Com IP explícito: o Docker passa por cima do UFW.
+      - "172.16.172.11:8002:80"
+    volumes:
+      - ./media:/app/media:ro
+    depends_on:
+      - web
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

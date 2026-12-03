@@ -26,7 +26,8 @@ jobs:
         env:
           POSTGRES_DB: campolog_db
           POSTGRES_USER: campolog
-          POSTGRES_PASSWORD: campolog123
+          # Banco descartável do CI, sem senha: nada de credencial no YAML.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U campolog"
@@ -52,7 +53,8 @@ jobs:
           DJANGO_SETTINGS_MODULE: config.settings.production
           SECRET_KEY: ci-somente-para-checagem-nao-usar-em-lugar-nenhum-0123456789
           ALLOWED_HOSTS: localhost
-          DB_PASSWORD: campolog123
+          # Só precisa existir: o check não conecta ao banco.
+          DB_PASSWORD: ""
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test
 

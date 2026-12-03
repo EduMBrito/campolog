@@ -41,6 +41,9 @@ SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 SECURE_HSTS_SECONDS = 0
 SILENCED_SYSTEM_CHECKS = ["security.W004"]
 
+# O Django confere a assinatura do anexo; o Nginx lê o arquivo do disco.
+MIDIA_SERVIR_VIA_NGINX = True
+
 EMAIL_BACKEND = config(
     "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
 )

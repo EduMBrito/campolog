@@ -5,12 +5,14 @@ import api from '../services/api';
 import { AuthContext } from '../contexts/AuthContext';
 import { usePermissoes } from '../hooks/usePermissoes';
 import styles from './Talhoes.module.css';
+import type { Talhao } from '../types/api';
+import { detalheDoErro } from '../utils/erros';
 
 export default function Talhoes() {
-    const { unidadeAtiva } = useContext(AuthContext); // eslint-disable-line
+    const { unidadeAtiva } = useContext(AuthContext);
     const { podeEditar, podeExcluir, somenteLeitura } = usePermissoes();
 
-    const [talhoes, setTalhoes] = useState<any[]>([]);
+    const [talhoes, setTalhoes] = useState<Talhao[]>([]);
     const [loading, setLoading] = useState(true);
     const [termoPesquisa, setTermoPesquisa] = useState('');
 
@@ -66,13 +68,13 @@ export default function Talhoes() {
 
             limparFormulario();
             carregarTalhoes();
-        } catch (error: any) {
-            console.error('Erro ao salvar talhão:', error.response?.data || error.message);
+        } catch (error) {
+            console.error('Erro ao salvar talhão:', detalheDoErro(error));
             alert('Erro ao salvar talhão. Verifique as informações inseridas ou se o servidor está online.');
         }
     };
 
-    const handleEditar = (talhao: any) => {
+    const handleEditar = (talhao: Talhao) => {
         setIdEdit(talhao.id);
         setNome(talhao.nome);
         setArea(String(talhao.area_m2));
@@ -108,17 +110,10 @@ export default function Talhoes() {
         .filter(t => t.nome.toLowerCase().includes(termoPesquisa.toLowerCase()))
         .sort((a, b) => {
             if (!ordenacao) return 0;
-            const campo = ordenacao === 'area_m2' ? 'area_m2' : 'nome';
-            const valA = a[campo];
-            const valB = b[campo];
-
-            if (typeof valA === 'string') {
-                return direcaoOrdenacao === 'asc' 
-                    ? valA.localeCompare(valB) 
-                    : valB.localeCompare(valA);
-            } else {
-                return direcaoOrdenacao === 'asc' ? valA - valB : valB - valA;
-            }
+            const comparacao = ordenacao === 'area_m2'
+                ? a.area_m2 - b.area_m2
+                : a.nome.localeCompare(b.nome);
+            return direcaoOrdenacao === 'asc' ? comparacao : -comparacao;
         });
 
     return (

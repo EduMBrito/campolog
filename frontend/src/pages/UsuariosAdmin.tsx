@@ -2,9 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import styles from './UsuariosAdmin.module.css';
+import type { Papel, Usuario } from '../types/api';
+import { detalheDoErro } from '../utils/erros';
 
 export default function UsuariosAdmin() {
-    const [usuarios, setUsuarios] = useState<any[]>([]);
+    const [usuarios, setUsuarios] = useState<Usuario[]>([]);
     const [, setLoading] = useState(true);
 
     // Novo estado para a barra de pesquisa
@@ -15,7 +17,7 @@ export default function UsuariosAdmin() {
     const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [role, setRole] = useState('DISCENTE');
+    const [role, setRole] = useState<Papel>('DISCENTE');
     const [isEditing, setIsEditing] = useState(false);
 
     // Referência para focar no campo após salvar
@@ -38,7 +40,7 @@ export default function UsuariosAdmin() {
     e.preventDefault();
     try {
         if (isEditing && userId) {
-            const dados: any = { username, email, role };
+            const dados: Partial<Usuario> & { password?: string } = { username, email, role };
             if (password) dados.password = password;
             
             // ➡️ Atualizado para a nova rota multi-tenant de edição
@@ -51,15 +53,15 @@ export default function UsuariosAdmin() {
         limparFormulario();
         carregarUsuarios();
         alert('Usuário salvo e vinculado a esta unidade com sucesso!');
-    } catch (error: any) {
+    } catch (error) {
         // 🛠️ TRUQUE DE PROGRAMADOR: Se falhar, isso vai cuspir o erro exato do Django no F12 Console
-        console.error('🚨 Erro detalhado do servidor:', error.response?.data || error.message);
+        console.error('🚨 Erro detalhado do servidor:', detalheDoErro(error));
         
         alert('Erro ao salvar. Verifique se o nome de usuário já existe ou examine a consola (F12).');
     }
 };
 
-    const handleEditar = (user: any) => {
+    const handleEditar = (user: Usuario) => {
         setUserId(user.id);
         setUsername(user.username || '');
         setEmail(user.email || '');
@@ -74,7 +76,7 @@ export default function UsuariosAdmin() {
             try {
                 await api.delete(`/accounts/users/${id}/`);
                 carregarUsuarios();
-            } catch (error) {
+            } catch {
                 alert('Erro ao excluir. O usuário pode ter registros vinculados.');
             }
         }
@@ -136,7 +138,7 @@ export default function UsuariosAdmin() {
                         </div>
                         <div className={styles.formGroup}>
                             <label className={styles.label}>Papel</label>
-                            <select className={styles.select} value={role} onChange={e => setRole(e.target.value)}>
+                            <select className={styles.select} value={role} onChange={e => setRole(e.target.value as Papel)}>
                                 <option value="DISCENTE">Discente</option>
                                 <option value="DOCENTE">Docente</option>
                                 <option value="AUDITOR">Auditor</option>

@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from .models import RegistoCampo, UnidadeProdutiva
 from agronomia.models import CicloCultivo
 from core.tenancy import obter_unidade_ativa
+from .midia import url_assinada
 
 User = get_user_model()
 
@@ -25,7 +26,17 @@ class UnidadeSerializer(serializers.ModelSerializer):
         return obj.usuarios.count()
 
 
-class RegistoCampoSerializer(serializers.ModelSerializer):
+class AnexoAssinadoMixin:
+    """Na leitura, troca o caminho do anexo por uma URL assinada com validade."""
+
+    def to_representation(self, instance):
+        dados = super().to_representation(instance)
+        if instance.anexo:
+            dados["anexo"] = url_assinada(instance.anexo.name, self.context.get("request"))
+        return dados
+
+
+class RegistoCampoSerializer(AnexoAssinadoMixin, serializers.ModelSerializer):
     autor_nome = serializers.CharField(source='autor.username', read_only=True)
     talhao_nome = serializers.CharField(source='ciclo.talhao.nome', read_only=True)
     cultura_nome = serializers.CharField(source='ciclo.cultura.nome', read_only=True)
@@ -44,11 +55,25 @@ class RegistoCampoSerializer(serializers.ModelSerializer):
         return ciclo
 
 
+class RegistoPublicoSerializer(AnexoAssinadoMixin, serializers.ModelSerializer):
+    """
+    Registro como aparece na página pública do QR Code: sem identificar
+    quem registrou (LGPD). Todo o restante é mantido.
+    """
+    talhao_nome = serializers.CharField(source='ciclo.talhao.nome', read_only=True)
+    cultura_nome = serializers.CharField(source='ciclo.cultura.nome', read_only=True)
+    tipo_display = serializers.CharField(source='get_tipo_display', read_only=True)
+
+    class Meta:
+        model = RegistoCampo
+        exclude = ['autor']
+
+
 class RelatorioCicloSerializer(serializers.ModelSerializer):
     cultura_nome = serializers.CharField(source='cultura.nome', read_only=True)
     talhao_nome = serializers.CharField(source='talhao.nome', read_only=True)
     area_m2 = serializers.FloatField(source='talhao.area_m2', read_only=True)
-    registos = RegistoCampoSerializer(source='registos_campo', many=True, read_only=True)
+    registos = RegistoPublicoSerializer(source='registos_campo', many=True, read_only=True)
 
     class Meta:
         model = CicloCultivo

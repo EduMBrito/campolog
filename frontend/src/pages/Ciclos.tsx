@@ -5,16 +5,18 @@ import api from '../services/api';
 import { AuthContext } from '../contexts/AuthContext';
 import { usePermissoes } from '../hooks/usePermissoes';
 import styles from './Ciclos.module.css';
+import type { Ciclo, Cultura, Talhao } from '../types/api';
+import { detalheDoErro } from '../utils/erros';
 
 export default function Ciclos() {
     const navigate = useNavigate();
     const { unidadeAtiva } = useContext(AuthContext);
     const { podeEditar, podeExcluir, somenteLeitura } = usePermissoes();
-    const [cicloQr, setCicloQr] = useState<any>(null);
+    const [cicloQr, setCicloQr] = useState<Ciclo | null>(null);
     const qrRef = useRef<HTMLDivElement>(null);
 
     // Estados de listagem da tabela e loaders
-    const [ciclos, setCiclos] = useState<any[]>([]);
+    const [ciclos, setCiclos] = useState<Ciclo[]>([]);
     const [loading, setLoading] = useState(true);
     
     // ➡️ RECURSO RECUPERADO: Estados de Filtragem Combinada
@@ -22,8 +24,8 @@ export default function Ciclos() {
     const [filtroStatus, setFiltroStatus] = useState('TODOS');
 
     // Coleções para os dropdowns (selects) do formulário
-    const [talhoesOpcoes, setTalhoesOpcoes] = useState<any[]>([]);
-    const [culturasOpcoes, setCulturasOpcoes] = useState<any[]>([]);
+    const [talhoesOpcoes, setTalhoesOpcoes] = useState<Talhao[]>([]);
+    const [culturasOpcoes, setCulturasOpcoes] = useState<Cultura[]>([]);
 
     // Estados do Formulário (Alinhados com o models.py do Django)
     const [idEdit, setIdEdit] = useState<number | null>(null);
@@ -86,16 +88,16 @@ export default function Ciclos() {
 
             limparFormulario();
             carregarCiclos();
-        } catch (error: any) {
-            console.error('Erro ao guardar ciclo:', error.response?.data || error.message);
+        } catch (error) {
+            console.error('Erro ao guardar ciclo:', detalheDoErro(error));
             alert('Erro ao salvar ciclo. Certifique-se de que preencheu todos os campos.');
         }
     };
 
-    const handleEditar = (ciclo: any) => {
+    const handleEditar = (ciclo: Ciclo) => {
         setIdEdit(ciclo.id);
-        setTalhaoId(String(ciclo.talhao?.id || ciclo.talhao));
-        setCulturaId(String(ciclo.cultura?.id || ciclo.cultura));
+        setTalhaoId(String(ciclo.talhao));
+        setCulturaId(String(ciclo.cultura));
         setDataInicio(ciclo.data_inicio);
         setDataFimPrevista(ciclo.data_fim_prevista);
         setStatus(ciclo.status);
@@ -132,7 +134,7 @@ export default function Ciclos() {
         const variedade = cicloQr.cultura_variedade || '';
         const nomeTalhao = cicloQr.talhao_nome || `Talhão #${cicloQr.talhao}`;
         const nomeUnidade = cicloQr.unidade_nome || '';
-        const url = `${window.location.origin}/rastreabilidade/${cicloQr.id}`;
+        const url = `${window.location.origin}/rastreabilidade/${cicloQr.codigo_publico}`;
 
         const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -185,8 +187,8 @@ export default function Ciclos() {
 
     // ➡️ LÓGICA DE FILTRAGEM COMBINADA (Cruzamento de Dados)
     const ciclosFiltrados = ciclos.filter(c => {
-        const nomeCultura = c.cultura_nome || c.cultura?.nome || '';
-        const nomeTalhao = c.talhao_nome || c.talhao?.nome || '';
+        const nomeCultura = c.cultura_nome || '';
+        const nomeTalhao = c.talhao_nome || '';
         const statusCiclo = c.status || '';
 
         // Condição 1: Filtro por texto (Cultura ou Lote/Talhão)
@@ -339,8 +341,8 @@ export default function Ciclos() {
                                 </thead>
                                 <tbody>
                                     {ciclosFiltrados.map((c) => {
-                                        const nomeCultura = c.cultura_nome || c.cultura?.nome || `Cultura #${c.cultura}`;
-                                        const nomeTalhao = c.talhao_nome || c.talhao?.nome || `Talhão #${c.talhao}`;
+                                        const nomeCultura = c.cultura_nome || `Cultura #${c.cultura}`;
+                                        const nomeTalhao = c.talhao_nome || `Talhão #${c.talhao}`;
                                         return (
                                             <tr key={c.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
                                                 <td style={{ padding: '0.75rem' }}>
@@ -383,7 +385,7 @@ export default function Ciclos() {
                                                                 style={{ padding: '0.25rem 0.5rem', backgroundColor: '#F59E0B', color: '#ffffff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 'bold' }}>
                                                                 QR Code
                                                             </button>
-                                                            <button type="button" onClick={() => navigate(`/rastreabilidade/${c.id}`)}
+                                                            <button type="button" onClick={() => navigate(`/rastreabilidade/${c.codigo_publico}`)}
                                                                 style={{ padding: '0.25rem 0.5rem', backgroundColor: '#2D5A27', color: '#ffffff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>
                                                                 Histórico
                                                             </button>
@@ -420,14 +422,14 @@ export default function Ciclos() {
                         {/* QR Code renderizado (também usado para impressão) */}
                         <div ref={qrRef} style={{ display: 'inline-block', padding: '1rem', border: '3px solid #2D5A27', borderRadius: '8px', backgroundColor: '#ffffff' }}>
                             <QRCode
-                                value={`${window.location.origin}/rastreabilidade/${cicloQr.id}`}
+                                value={`${window.location.origin}/rastreabilidade/${cicloQr.codigo_publico}`}
                                 size={200}
                                 fgColor="#1E293B"
                             />
                         </div>
 
                         <p style={{ color: '#94A3B8', fontSize: '0.75rem', marginTop: '0.75rem', wordBreak: 'break-all' }}>
-                            {`${window.location.origin}/rastreabilidade/${cicloQr.id}`}
+                            {`${window.location.origin}/rastreabilidade/${cicloQr.codigo_publico}`}
                         </p>
 
                         <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem', justifyContent: 'center' }}>

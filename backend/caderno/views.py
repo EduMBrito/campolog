@@ -1,4 +1,4 @@
-from rest_framework import viewsets
+from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -111,12 +111,19 @@ class UnidadeViewSet(AuditMixin, viewsets.ModelViewSet):
             return Response({'detail': 'Usuário não encontrado.'}, status=404)
 
 
-class RelatorioViewSet(viewsets.ReadOnlyModelViewSet):
-    """API exclusiva para leitura de relatórios e dossiês de rastreabilidade (Público via QR Code)"""
-    queryset = CicloCultivo.objects.all()
+class RelatorioViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """
+    Dossiê de rastreabilidade de um ciclo: página pública do QR Code.
+
+    Só consulta individual, pelo código aleatório do ciclo. Não há listagem:
+    antes, GET /relatorios/ciclo/ devolvia todos os ciclos de todas as
+    unidades a qualquer visitante.
+    """
+    queryset = CicloCultivo.objects.select_related('cultura', 'talhao').prefetch_related(
+        'registos_campo__ciclo__talhao', 'registos_campo__ciclo__cultura'
+    )
     serializer_class = RelatorioCicloSerializer
     permission_classes = [AllowAny]
-    
-    # Nota: Este não herda do BaseTenantViewSet porque o leitor do QR Code 
-    # não envia headers HTTP_X_UNIDADE_ID (ele acessa de fora do sistema).
-    # O próprio Serializer ou ID da URL já isolará o relatório daquele ciclo específico.
+    authentication_classes = []
+    lookup_field = 'codigo_publico'
+    lookup_value_regex = '[0-9a-f-]{36}'

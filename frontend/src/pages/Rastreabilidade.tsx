@@ -4,6 +4,7 @@ import { cadernoService } from '../services/cadernoService';
 import styles from './Rastreabilidade.module.css';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
+import type { RelatorioCiclo } from '../types/api';
 
 const TIPO_CORES: Record<string, { bg: string; color: string; dot: string }> = {
     REGA:      { bg: '#DBEAFE', color: '#1E40AF', dot: '#3B82F6' },
@@ -16,7 +17,7 @@ const getTipoCores = (tipo: string) => TIPO_CORES[tipo] ?? TIPO_CORES.OUTRO;
 
 export default function Rastreabilidade() {
     const { id } = useParams<{ id: string }>();
-    const [ciclo, setCiclo] = useState<any>(null);
+    const [ciclo, setCiclo] = useState<RelatorioCiclo | null>(null);
     const [loading, setLoading] = useState(true);
     const [erro, setErro] = useState(false);
     const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -135,7 +136,7 @@ export default function Rastreabilidade() {
 
                 {ciclo.registos && ciclo.registos.length > 0 ? (
                     <div className={styles.timeline}>
-                        {[...ciclo.registos].reverse().map((reg: any) => {
+                        {[...ciclo.registos].reverse().map((reg) => {
                             const cores = getTipoCores(reg.tipo);
                             return (
                             <div key={reg.id} className={styles.timelineItem}>
@@ -159,8 +160,7 @@ export default function Rastreabilidade() {
                                             <img src={reg.anexo} alt="Anexo do registro" style={{ maxWidth: '100%', borderRadius: '6px' }} />
                                         </div>
                                     )}
-                                    
-                                    <div className={styles.itemAuthor}>Registrado por: {reg.autor_nome}</div>
+
                                 </div>
                             </div>
                             );

@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 
 
@@ -36,6 +38,9 @@ class CicloCultivo(models.Model):
     data_inicio = models.DateField()
     data_fim_prevista = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PLANEJADO')
+    # Endereço público do QR Code (/rastreabilidade/<codigo>). Aleatório para
+    # que não seja possível percorrer os ciclos trocando um número sequencial.
+    codigo_publico = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 
     def __str__(self):
         return f"{self.cultura.nome} em {self.talhao.nome} ({self.data_inicio.strftime('%Y')})"

@@ -93,6 +93,8 @@ EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
   `/usr/local/bin/deploy` faz `sed` nela.
 - Para validar em HTTP antes do TLS, as três `SECURE_*`/`*_COOKIE_SECURE` vão
   para `False` **juntas**.
+- Opcional: `MIDIA_URL_VALIDADE_SEGUNDOS` (padrão `3600`), validade dos links
+  de anexo. Ver seção 7.1.
 - Sem Redis: o CampoLog não usa cache nem Celery. Os databases 2 e 3
   reservados no Redis continuam sem uso.
 - `SECRET_KEY`, `ALLOWED_HOSTS` e `DB_PASSWORD` não têm valor padrão em
@@ -191,15 +193,7 @@ docker compose run --rm web python manage.py migrate --noinput
 docker compose run --rm web python manage.py createsuperuser
 ```
 
-O `createsuperuser` cria o usuário com papel `DISCENTE`, porque o campo `role`
-tem esse valor padrão e o comando não pergunta. Sem o passo abaixo, o
-administrador não vê o cadastro de usuários:
-
-```bash
-docker compose run --rm web python manage.py shell -c "from accounts.models import User; print(User.objects.filter(username='SEU_USUARIO').update(role='ADMIN'))"
-```
-
-Deve imprimir `1`. Depois:
+O `createsuperuser` já cria o usuário com papel `ADMIN`. Depois:
 
 ```bash
 docker compose up -d
@@ -286,6 +280,29 @@ não bastar. Nesse caso, restaure banco e `media/` **do mesmo momento**, pela
 rotina centralizada (seção 9 de `AMBIENTE-SERVIDOR.md`).
 
 ## 7. Operação
+
+### 7.1 Anexos (`media/`) e a página pública do QR Code
+
+Os anexos do diário **não são públicos**. A API entrega cada anexo como link
+assinado (HMAC com a `SECRET_KEY`), válido por `MIDIA_URL_VALIDADE_SEGUNDOS`.
+O Django confere a assinatura e responde com `X-Accel-Redirect`; o Nginx lê o
+arquivo pela location interna `/media-protegida/`.
+
+- Quem expira é o **link**, não a página: cada consulta à API gera links
+  novos. O QR Code continua mostrando as fotos indefinidamente.
+- Trocar a `SECRET_KEY` invalida os links em circulação, mas não afeta nada
+  salvo: basta recarregar a página.
+- O QR Code aponta para `/rastreabilidade/<codigo_publico>` (UUID do ciclo).
+  A página pública não mostra quem fez cada registro.
+
+Conferência rápida depois do deploy, na `pve-apps`:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: campolog.zonarural.ifsertao-pe.edu.br' -H 'X-Forwarded-Proto: https' http://172.16.172.11:8002/media/qualquer.jpg
+# 403 = anexos protegidos
+```
+
+### 7.2 Comandos
 
 | Tarefa | Comando (em `/opt/stacks/campolog`) |
 |---|---|

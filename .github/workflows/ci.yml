@@ -58,7 +58,7 @@ jobs:
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test
 
-  frontend:
+  frontend-build:
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -76,7 +76,7 @@ jobs:
 
   publicar-imagens:
     if: github.event_name == 'push'
-    needs: [backend-testes, frontend]
+    needs: [backend-testes, frontend-build]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
